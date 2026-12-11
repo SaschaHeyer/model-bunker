@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # setup-rclone-crypt.sh
-# Guided setup for a zero-knowledge rclone crypt remote wrapping GCS, Cloudflare R2, or Backblaze B2.
+# Guided setup for a zero-knowledge rclone crypt remote wrapping GCS, Cloudflare R2, Backblaze B2, or AWS S3.
 # Encrypts both filenames and file contents locally (XSalsa20-Poly1305) before upload.
 
 command -v rclone >/dev/null 2>&1 || {
@@ -16,7 +16,7 @@ echo "Why this matters:"
 echo "  Default GCS / S3 / R2 encryption lets the cloud provider see filenames, hashes, and decrypt objects."
 echo "  Wrapping your bucket in rclone crypt encrypts filenames and file chunks locally BEFORE upload."
 echo ""
-read -r -p "Existing base rclone remote name (e.g. gcs-raw, r2-raw, b2-raw): " BASE_REMOTE
+read -r -p "Existing base rclone remote name (e.g. gcs-raw, r2-raw, b2-raw, s3-raw): " BASE_REMOTE
 read -r -p "Bucket and prefix path (e.g. my-private-ai-vault/bunker): " BUCKET_PATH
 read -r -p "New encrypted remote name [vault-crypt]: " CRYPT_NAME
 CRYPT_NAME="${CRYPT_NAME:-vault-crypt}"
@@ -43,10 +43,18 @@ rclone config create "$CRYPT_NAME" crypt \
 echo ""
 echo "=== DONE: Encrypted remote '${CRYPT_NAME}:' created ==="
 echo ""
-echo "CRITICAL: Save these two keys OFFLINE (password manager or printed recovery sheet)."
-echo "If you lose them, neither you nor the cloud provider can recover your vault:"
+echo "+------------------------------------------------------------------+"
+echo "| CRITICAL: SAVE THESE TWO KEYS OFFLINE RIGHT NOW                  |"
+echo "| Store in an offline password manager or printed recovery sheet.  |"
+echo "| If you lose them, neither you nor the cloud can recover backups. |"
+echo "+------------------------------------------------------------------+"
 echo "  PASSWORD  (key):  $PW1"
 echo "  PASSWORD2 (salt): $PW2"
 echo ""
-echo "Test zero-knowledge upload with:"
-echo "  ./scripts/vault-backup.sh --tier laptop --dest rclone --target ${CRYPT_NAME}:bunker --dry-run"
+echo "Next steps:"
+echo "  1. Preview Tier 1 backup:"
+echo "     ./scripts/vault-backup.sh --tier laptop --dest rclone --target ${CRYPT_NAME}:model-bunker --dry-run"
+echo "  2. Run backup:"
+echo "     ./scripts/vault-backup.sh --tier laptop --dest rclone --target ${CRYPT_NAME}:model-bunker"
+echo "  3. Prove the cloud bucket is blind:"
+echo "     ./scripts/verify-vault.sh blindness ${CRYPT_NAME}:model-bunker"

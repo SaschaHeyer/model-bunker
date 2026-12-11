@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # vault-backup.sh
-# Archive open-weight AI models from manifest.json, write SHA256SUMS,
+# Archive open-weight AI models from manifest.json, write SHA256SUMS + OFFLINE-RUNBOOK.md,
 # and mirror to Local USB SSD, Home NAS (rsync/SSH), or Zero-Knowledge Cloud (rclone crypt).
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -11,6 +11,7 @@ MANIFEST="${VAULT_MANIFEST:-$SCRIPT_DIR/../manifest.json}"
 
 TIER="laptop"
 MODELS=""
+QUANT_OVERRIDE=""
 DEST="local"
 TARGET=""
 STAGE_DIR="${VAULT_STAGE_DIR:-$HOME/model-bunker-stage}"
@@ -25,8 +26,9 @@ Usage:
 Options:
   --tier      Preset hardware cluster from manifest.json (default: laptop)
   --models    Comma-separated model IDs from manifest.json (overrides --tier)
+  --quant     Override Hugging Face include glob for GGUF repos (e.g. "*Q8_0*" or "*IQ3_S*")
   --dest      local | nas | rclone
-  --target    Destination path, user@nas:/path, or rclone crypt remote (e.g. gcs-crypt:model-bunker)
+  --target    Destination path, user@nas:/path, or rclone crypt remote (e.g. vault-crypt:model-bunker)
   --stage     Local staging folder (default: ~/model-bunker-stage)
   --dry-run   Print planned downloads, disk footprint, and sync command without downloading
   --list      Print all available tiers and model IDs from manifest.json
@@ -42,7 +44,8 @@ print("=== TIERS ===")
 for k, t in m["tiers"].items():
     ids = set(t["models"])
     gb = sum(x["size_gb"] for x in m["models"] if x["id"] in ids)
-    print(f"  {k:12s} (~{gb:4d} GB)  {t['label']}")
+    gcs = gb * 0.0012
+    print(f"  {k:12s} (~{gb:4d} GB | ~${gcs:4.2f}/mo GCS Archive)  {t['label']}")
 print("\n=== MODELS ===")
 for x in m["models"]:
     print(f"  {x['id']:20s} {x['size_gb']:4d} GB  [{x['tier']:11s}] [{x['kind']:11s}]  {x['name']}  ({x['repo']})")
@@ -54,6 +57,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --tier) TIER="$2"; shift 2 ;;
     --models) MODELS="$2"; shift 2 ;;
+    --quant) QUANT_OVERRIDE="$2"; shift 2 ;;
     --dest) DEST="$2"; shift 2 ;;
     --target) TARGET="$2"; shift 2 ;;
     --stage) STAGE_DIR="$2"; shift 2 ;;
@@ -68,11 +72,12 @@ done
 [[ -z "$TARGET" && "$DRY_RUN" -eq 0 ]] && usage
 
 # Resolve selected models from manifest.json
-PLAN_JSON=$(python3 - "$MANIFEST" "$TIER" "$MODELS" <<'PY'
+PLAN_JSON=$(python3 - "$MANIFEST" "$TIER" "$MODELS" "$QUANT_OVERRIDE" <<'PY'
 import json, sys
 m = json.load(open(sys.argv[1]))
 tier = sys.argv[2]
 explicit = [x.strip() for x in sys.argv[3].split(",") if x.strip()]
+quant_override = sys.argv[4].strip()
 by_id = {x["id"]: x for x in m["models"]}
 
 if explicit:
@@ -90,17 +95,21 @@ for i in ids:
     if i not in by_id:
         sys.stderr.write(f"Unknown model id: {i}\n")
         sys.exit(1)
-    selected.append(by_id[i])
+    item = dict(by_id[i])
+    if quant_override and item.get("include") and ("Q4_" in item["include"] or "Q8_" in item["include"] or "GGUF" in item["repo"].upper()):
+        item["include"] = quant_override
+    selected.append(item)
 
 print(json.dumps(selected))
 PY
 )
 
 TOTAL_GB=$(python3 -c 'import json,sys; print(sum(x["size_gb"] for x in json.loads(sys.argv[1])))' "$PLAN_JSON")
+GCS_COST=$(python3 -c 'import sys; print(f"{int(sys.argv[1]) * 0.0012:.2f}")' "$TOTAL_GB")
 echo "==> Model Bunker Plan"
-echo "    Target:  $DEST -> ${TARGET:-<dry-run>}"
-echo "    Staging: $STAGE_DIR"
-echo "    Est size: ~${TOTAL_GB} GB"
+echo "    Target:      $DEST -> ${TARGET:-<dry-run>}"
+echo "    Staging:     $STAGE_DIR"
+echo "    Est size:    ~${TOTAL_GB} GB (GCS Archive ~\$${GCS_COST}/mo at rest)"
 python3 - "$PLAN_JSON" <<'PY'
 import json, sys
 for x in json.loads(sys.argv[1]):
@@ -112,15 +121,36 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
   exit 0
 fi
 
-# Verify dependencies
-command -v hf >/dev/null 2>&1 || { echo "ERROR: huggingface_hub CLI ('hf') not found. Install: uv tool install huggingface_hub"; exit 1; }
+# Verify Hugging Face CLI (support both new 'hf' and legacy 'huggingface-cli')
+HF_BIN=""
+if command -v hf >/dev/null 2>&1; then
+  HF_BIN="hf"
+elif command -v huggingface-cli >/dev/null 2>&1; then
+  HF_BIN="huggingface-cli"
+else
+  echo "ERROR: huggingface_hub CLI ('hf') not found. Install: uv tool install huggingface_hub"
+  exit 1
+fi
+
+# Verify cross-platform SHA-256 tool
+if command -v sha256sum >/dev/null 2>&1; then
+  SHA_CMD=(sha256sum)
+elif command -v shasum >/dev/null 2>&1; then
+  SHA_CMD=(shasum -a 256)
+else
+  echo "ERROR: Neither sha256sum nor shasum found."
+  exit 1
+fi
+
+# Enforce zero-knowledge check for rclone targets
 if [[ "$DEST" == "rclone" ]]; then
   command -v rclone >/dev/null 2>&1 || { echo "ERROR: rclone not found. Install: brew install rclone"; exit 1; }
   REMOTE_NAME="${TARGET%%:*}"
   REMOTE_TYPE=$(rclone config dump | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('$REMOTE_NAME',{}).get('type',''))" 2>/dev/null || true)
   if [[ "$REMOTE_TYPE" != "crypt" ]]; then
     echo "WARNING: rclone remote '$REMOTE_NAME' has type '${REMOTE_TYPE:-unknown}', NOT 'crypt'!"
-    echo "         Uploading without a crypt remote exposes filenames and hashes to the cloud provider."
+    echo "         Uploading without a crypt remote exposes plaintext filenames and hashes to the cloud provider."
+    echo "         Run ./scripts/setup-rclone-crypt.sh first for zero-knowledge storage."
     read -r -p "Continue anyway? [y/N] " ans
     [[ "$ans" =~ ^[Yy]$ ]] || exit 1
   fi
@@ -129,16 +159,17 @@ fi
 mkdir -p "$STAGE_DIR/models" "$STAGE_DIR/tools"
 
 # Execute downloads
-python3 - "$PLAN_JSON" "$STAGE_DIR" <<'PY'
+python3 - "$PLAN_JSON" "$STAGE_DIR" "$HF_BIN" <<'PY'
 import json, os, subprocess, sys
 
 items = json.loads(sys.argv[1])
 stage = sys.argv[2]
+hf_bin = sys.argv[3]
 
 def pull_hf(folder, repo, pattern):
     out_dir = os.path.join(stage, "models", folder)
     os.makedirs(out_dir, exist_ok=True)
-    cmd = ["hf", "download", repo, "--local-dir", out_dir, "--include", "README.md", "--include", "LICENSE*"]
+    cmd = [hf_bin, "download", repo, "--local-dir", out_dir, "--include", "README.md", "--include", "LICENSE*"]
     if pattern:
         cmd.extend(["--include", pattern])
     print(f"==> Downloading {folder}: {repo} ({pattern})")
@@ -163,11 +194,68 @@ PY
 echo "==> Generating SHA256SUMS manifest"
 (
   cd "$STAGE_DIR"
-  find models -type f \( -name "*.gguf" -o -name "*.safetensors" -o -name "*.bin" \) -print0 \
-    | sort -z \
-    | xargs -0 shasum -a 256 > SHA256SUMS
+  if find models -type f \( -name "*.gguf" -o -name "*.safetensors" -o -name "*.bin" \) | grep -q .; then
+    find models -type f \( -name "*.gguf" -o -name "*.safetensors" -o -name "*.bin" \) -print0 \
+      | sort -z \
+      | xargs -0 "${SHA_CMD[@]}" > SHA256SUMS
+  else
+    : > SHA256SUMS
+  fi
 )
+
 cp "$MANIFEST" "$STAGE_DIR/manifest.json"
+
+# Write self-contained air-gapped runbook right inside the bunker
+cat > "$STAGE_DIR/OFFLINE-RUNBOOK.md" <<'EOF'
+# Model Bunker: Air-Gapped Offline Runbook
+
+This file lives inside your bunker so you can verify, restore, and run every archived weight with zero internet access.
+
+## 1. Verify file integrity
+
+```bash
+# Linux
+sha256sum -c SHA256SUMS
+
+# macOS
+shasum -a 256 -c SHA256SUMS
+```
+
+## 2. Build llama.cpp offline (from tools/llama.cpp)
+
+```bash
+cd tools/llama.cpp
+cmake -B build
+cmake --build build --config Release -j
+```
+
+## 3. Serve any archived GGUF model locally
+
+```bash
+./tools/llama.cpp/build/bin/llama-server \
+  -m models/qwen4-35b-ablit/<model-file>.gguf \
+  --mmproj models/qwen4-35b-ablit-companion/mmproj-BF16.gguf \
+  -c 65536 -ngl 99 --port 8080
+```
+
+## 4. Import a GGUF into Ollama (with safe 64k coding-agent context)
+
+```bash
+cat > Modelfile <<'MF'
+FROM ./models/qwen4-35b-ablit/<model-file>.gguf
+PARAMETER num_ctx 65536
+MF
+
+ollama create qwen4-35b-bunker -f Modelfile
+OLLAMA_CONTEXT_LENGTH=64000 OLLAMA_KV_CACHE_TYPE=q8_0 ollama serve
+```
+
+## 5. Restore from a zero-knowledge rclone crypt bucket
+
+```bash
+rclone copy vault-crypt:model-bunker /Volumes/AI-VAULT --progress
+```
+EOF
 
 case "$DEST" in
   local)
@@ -195,3 +283,4 @@ case "$DEST" in
 esac
 
 echo "==> Model Bunker sync complete: $DEST -> $TARGET"
+echo "    Tip: verify integrity with ./scripts/verify-vault.sh"
