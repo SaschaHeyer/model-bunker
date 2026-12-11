@@ -186,10 +186,17 @@ def pull_hf(folder, repo, pattern):
 for x in items:
     if x["repo"] == "bundle:offline-glue":
         for repo_info in x.get("git_repos", []):
-            dst = os.path.join(stage, "tools", repo_info["name"])
-            if not os.path.exists(dst):
-                print(f"==> Cloning tool: {repo_info['name']} ({repo_info['url']})")
-                subprocess.run(["git", "clone", "--depth", "1", repo_info["url"], dst], check=True)
+            tar_dst = os.path.join(stage, "tools", f"{repo_info['name']}.tar.gz")
+            if not os.path.exists(tar_dst):
+                tmp_clone = os.path.join(stage, "tools", f".tmp-{repo_info['name']}")
+                if os.path.exists(tmp_clone):
+                    subprocess.run(["rm", "-rf", tmp_clone], check=True)
+                print(f"==> Archiving tool repo: {repo_info['name']} ({repo_info['url']})")
+                subprocess.run(["git", "clone", "--depth", "1", repo_info["url"], tmp_clone], check=True)
+                subprocess.run(["tar", "-czf", tar_dst, "-C", os.path.join(stage, "tools"), f".tmp-{repo_info['name']}"], check=True)
+                subprocess.run(["rm", "-rf", tmp_clone], check=True)
+            else:
+                print(f"==> Tool archive already staged: {tar_dst}")
         for bundle in x.get("hf_bundles", []):
             pull_hf(bundle["id"], bundle["repo"], bundle["include"])
     else:
@@ -243,8 +250,8 @@ fi
 echo "==> Generating SHA256SUMS manifest"
 (
   cd "$STAGE_DIR"
-  if find models -type f \( -name "*.gguf" -o -name "*.safetensors" -o -name "*.bin" \) | grep -q .; then
-    find models -type f \( -name "*.gguf" -o -name "*.safetensors" -o -name "*.bin" \) -print0 \
+  if find models tools -type f \( -name "*.gguf" -o -name "*.safetensors" -o -name "*.bin" -o -name "*.tar.gz" -o -name "*.tar.zst" -o -name "*.dmg" -o -name "*.tgz" -o -name "*.zip" \) | grep -q .; then
+    find models tools -type f \( -name "*.gguf" -o -name "*.safetensors" -o -name "*.bin" -o -name "*.tar.gz" -o -name "*.tar.zst" -o -name "*.dmg" -o -name "*.tgz" -o -name "*.zip" \) -print0 \
       | sort -z \
       | xargs -0 "${SHA_CMD[@]}" > SHA256SUMS
   else
@@ -270,9 +277,10 @@ sha256sum -c SHA256SUMS
 shasum -a 256 -c SHA256SUMS
 ```
 
-## 2. Build llama.cpp offline (from tools/llama.cpp)
+## 2. Unpack & build llama.cpp offline (from tools/llama.cpp.tar.gz or tools/binaries/)
 
 ```bash
+mkdir -p tools/llama.cpp && tar -xzf tools/llama.cpp.tar.gz --strip-components=1 -C tools/llama.cpp
 cd tools/llama.cpp
 cmake -B build
 cmake --build build --config Release -j
