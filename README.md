@@ -256,16 +256,26 @@ Every Model Bunker sync writes:
 
 ```text
 /Volumes/AI-VAULT/
-├── OFFLINE-RUNBOOK.md     # Exact air-gapped llama.cpp, Whisper, embeddings, Ollama & restore commands
-├── SHA256SUMS             # Verifiable checksums for every .gguf, .safetensors, and .bin file
-├── manifest.json          # Snapshot of exact repos, licenses, and hardware tiers
-├── models/                # Archived LLM weights + mmproj + whisper-large-v3-turbo + nomic-embed-text-v1.5
+├── OFFLINE-RUNBOOK.md          # Exact air-gapped llama.cpp, Whisper, embeddings, Ollama & restore commands
+├── SHA256SUMS                  # Verifiable checksums for every weight, .tar.gz repo archive, and binary
+├── manifest.json               # Snapshot of exact repos, licenses, and hardware tiers
+├── models/                     # Archived LLM weights + mmproj + whisper-large-v3-turbo + nomic-embed + kokoro-82m-tts
 └── tools/
-    ├── llama.cpp/         # Local C++/Metal/CUDA GGUF inference engine
-    ├── whisper.cpp/       # Local speech-to-text inference engine
-    ├── ollama/            # Local model server and manager
-    ├── mlx-lm/            # Apple Silicon native MLX runner (Mac mini / Mac Studio)
-    └── pi/                # Open local coding-agent harness
+    ├── binaries/               # Pre-built air-gapped installers (--with-binaries)
+    │   ├── macos-arm64/        # Ollama, llama.cpp, rclone, age (Apple Silicon)
+    │   └── linux-amd64/        # Ollama (.tar.zst), llama.cpp, rclone, age (Linux x64)
+    ├── llama.cpp.tar.gz        # Core (offline-glue): GGUF inference engine
+    ├── whisper.cpp.tar.gz      # Core (offline-glue): local speech-to-text engine
+    ├── ollama.tar.gz           # Core (offline-glue): local model server
+    ├── mlx-lm.tar.gz           # Core (offline-glue): Apple Silicon MLX text runner
+    ├── pi.tar.gz               # Core (offline-glue): open local coding-agent harness
+    ├── vllm.tar.gz             # Pro (offline-pro-tools): multi-GPU Tier 3 serving
+    ├── sglang.tar.gz           # Pro (offline-pro-tools): multi-GPU Tier 3 serving
+    ├── mlx-vlm.tar.gz          # Pro (offline-pro-tools): Apple Silicon MLX vision runner
+    ├── exo.tar.gz              # Pro (offline-pro-tools): Thunderbolt 5 Mac Studio clustering
+    ├── unsloth.tar.gz          # Pro (offline-pro-tools): offline LoRA fine-tuning
+    ├── heretic.tar.gz          # Pro (offline-pro-tools): offline abliteration
+    └── open-webui.tar.gz       # Pro (offline-pro-tools): local ChatGPT-style browser UI
 ```
 
 ### Restore from encrypted cloud + verify SHA-256 in one command
