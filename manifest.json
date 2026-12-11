@@ -134,17 +134,28 @@
     },
     {
       "id": "offline-glue",
-      "name": "Offline Glue (llama.cpp + Pi harness)",
+      "name": "Offline Glue (llama.cpp + Ollama + MLX + Whisper + Embeddings + Pi)",
       "tier": "laptop",
       "kind": "glue",
-      "params": "Runtime + Harness",
+      "params": "Runtimes + ASR + Embeddings + Harness",
       "size_gb": 4,
       "ram_need": "Any",
       "origin": "OSS",
       "license": "MIT / Apache",
-      "repo": "git:llama.cpp+pi",
+      "repo": "bundle:offline-glue",
       "include": "",
-      "use_case": "Local inference engine and open agent harness so archived weights stay runnable air-gapped."
+      "git_repos": [
+        { "name": "llama.cpp", "url": "https://github.com/ggml-org/llama.cpp.git" },
+        { "name": "whisper.cpp", "url": "https://github.com/ggml-org/whisper.cpp.git" },
+        { "name": "ollama", "url": "https://github.com/ollama/ollama.git" },
+        { "name": "mlx-lm", "url": "https://github.com/ml-explore/mlx-lm.git" },
+        { "name": "pi", "url": "https://github.com/earendil-works/pi.git" }
+      ],
+      "hf_bundles": [
+        { "id": "whisper-large-v3-turbo", "repo": "ggerganov/whisper.cpp", "include": "ggml-large-v3-turbo-q5_0.bin" },
+        { "id": "nomic-embed-text-v1.5", "repo": "nomic-ai/nomic-embed-text-v1.5-GGUF", "include": "nomic-embed-text-v1.5.Q8_0.gguf" }
+      ],
+      "use_case": "Full air-gapped toolchain: llama.cpp, whisper.cpp, Ollama, mlx-lm (Apple Silicon), Pi agent harness, Whisper v3-turbo ASR, and nomic-embed-text v1.5."
     },
     {
       "id": "qwen4-35b-stock",

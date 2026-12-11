@@ -31,7 +31,7 @@ Model Bunker gives you everything needed to lock in a self-contained, cryptograp
 
 - **Hardware-tiered December 2026 catalog (`manifest.json`)**: 16 verified abliterated and stock open-weight models clustered by the hardware needed to run them (`Laptop 94 GB`, `Workstation 197 GB`, `8-GPU / Cold Archive 2.86 TB`).
 - **Auto rig-checker (`check-rig.sh`)**: detects your macOS/Linux RAM, NVIDIA VRAM, free disk space, and CLI tools, then tells you the exact tier and command to run.
-- **One sync script (`vault-backup.sh`)**: pulls weights, vision projectors (`mmproj`), `llama.cpp`, and the `Pi` agent harness, writes cross-platform `SHA256SUMS` + an air-gapped `OFFLINE-RUNBOOK.md`, and mirrors to **USB SSD**, **Home NAS**, or **Zero-Knowledge Cloud**.
+- **One sync script (`vault-backup.sh`)**: pulls weights, vision projectors (`mmproj`), Whisper v3-turbo ASR, `nomic-embed-text-v1.5`, plus `llama.cpp`, `whisper.cpp`, `Ollama`, `mlx-lm` (Apple Silicon), and the `Pi` agent harness; writes cross-platform `SHA256SUMS` + an air-gapped `OFFLINE-RUNBOOK.md`; and mirrors to **USB SSD**, **Home NAS**, or **Zero-Knowledge Cloud**.
 - **Built-in privacy guard + live blindness proof (`verify-vault.sh blindness`)**: blocks accidental plaintext cloud uploads and proves side-by-side that your cloud provider sees only random ciphertext.
 - **Agent skill (`skills/model-bunker`)**: let Claude Code, Antigravity, Codex, or Cursor inspect your rig and build your bunker for you.
 
@@ -116,7 +116,7 @@ Every tier mixes **abliterated weights** (zero refusal tax for private research 
 | `gemma4-e4b-ablit` | **Gemma-4-E4B** (Edge Audio + Vision) | E4B (~8.5B total w/ PLE) | ~5 GB | 8-16 GB | US · Gemma | Native 30s audio + vision + text on constrained laptops |
 | `inkling2-stock` | **Inkling-2-Mini** (Stock) | 26B MoE | ~16 GB | 24 GB | US · Apache 2.0 | Fast U.S.-origin open-weight hedge |
 | `gpt-oss-20b` | **gpt-oss-20B** (Stock MXFP4) | 20B | ~14 GB | 16 GB | US · Apache 2.0 | Compact U.S.-origin 16 GB reasoning workhorse |
-| `offline-glue` | **Offline Glue** (`llama.cpp` + `Pi`) | Runtime + Agent Harness | ~4 GB | Any | OSS · MIT/Apache | Keeps archived weights runnable with zero internet |
+| `offline-glue` | **Offline Glue Bundle** | Runtimes + ASR + Embeddings + Harness | ~4 GB | Any | OSS · MIT/Apache | Clones `llama.cpp`, `whisper.cpp`, `ollama`, `mlx-lm`, `pi` + pulls Whisper v3-turbo &amp; `nomic-embed-text-v1.5` |
 
 </details>
 
@@ -222,13 +222,16 @@ Every Model Bunker sync automatically writes:
 
 ```text
 /Volumes/AI-VAULT/
-├── OFFLINE-RUNBOOK.md     # Exact air-gapped llama.cpp, Ollama, SHA-256 & restore commands
-├── SHA256SUMS             # Verifiable checksums for every .gguf and .safetensors file
+├── OFFLINE-RUNBOOK.md     # Exact air-gapped llama.cpp, Whisper, embeddings, Ollama & restore commands
+├── SHA256SUMS             # Verifiable checksums for every .gguf, .safetensors, and .bin file
 ├── manifest.json          # Snapshot of exact repos, licenses, and hardware tiers
-├── models/                # Archived weights + mmproj vision projectors + LICENSE files
+├── models/                # Archived LLM weights + mmproj + whisper-large-v3-turbo + nomic-embed-text-v1.5
 └── tools/
-    ├── llama.cpp/         # Local C++/Metal/CUDA inference engine source
-    └── pi/                # Open agent harness source
+    ├── llama.cpp/         # Local C++/Metal/CUDA GGUF inference engine
+    ├── whisper.cpp/       # Local speech-to-text inference engine
+    ├── ollama/            # Local model server and manager
+    ├── mlx-lm/            # Apple Silicon native MLX runner (Mac mini / Mac Studio)
+    └── pi/                # Open local coding-agent harness
 ```
 
 ### Restore from encrypted cloud + verify SHA-256 in one command

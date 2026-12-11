@@ -113,7 +113,12 @@ echo "    Est size:    ~${TOTAL_GB} GB (GCS Archive ~\$${GCS_COST}/mo at rest)"
 python3 - "$PLAN_JSON" <<'PY'
 import json, sys
 for x in json.loads(sys.argv[1]):
-    print(f"    - {x['id']:20s} ~{x['size_gb']:4d} GB  {x['repo']} ({x['include'] or 'git'})")
+    if x["repo"] == "bundle:offline-glue":
+        tools = ", ".join(r["name"] for r in x.get("git_repos", []))
+        models = ", ".join(b["id"] for b in x.get("hf_bundles", []))
+        print(f"    - {x['id']:20s} ~{x['size_gb']:4d} GB  tools:[{tools}] + models:[{models}]")
+    else:
+        print(f"    - {x['id']:20s} ~{x['size_gb']:4d} GB  {x['repo']} ({x['include'] or 'git'})")
 PY
 
 if [[ "$DRY_RUN" -eq 1 ]]; then
@@ -176,15 +181,14 @@ def pull_hf(folder, repo, pattern):
     subprocess.run(cmd, check=True)
 
 for x in items:
-    if x["repo"] == "git:llama.cpp+pi":
-        for name, url in [
-            ("llama.cpp", "https://github.com/ggml-org/llama.cpp.git"),
-            ("pi", "https://github.com/earendil-works/pi.git"),
-        ]:
-            dst = os.path.join(stage, "tools", name)
+    if x["repo"] == "bundle:offline-glue":
+        for repo_info in x.get("git_repos", []):
+            dst = os.path.join(stage, "tools", repo_info["name"])
             if not os.path.exists(dst):
-                print(f"==> Cloning {name}")
-                subprocess.run(["git", "clone", "--depth", "1", url, dst], check=True)
+                print(f"==> Cloning tool: {repo_info['name']} ({repo_info['url']})")
+                subprocess.run(["git", "clone", "--depth", "1", repo_info["url"], dst], check=True)
+        for bundle in x.get("hf_bundles", []):
+            pull_hf(bundle["id"], bundle["repo"], bundle["include"])
     else:
         pull_hf(x["id"], x["repo"], x.get("include", ""))
         if x.get("companion_repo"):
@@ -250,7 +254,22 @@ ollama create qwen4-35b-bunker -f Modelfile
 OLLAMA_CONTEXT_LENGTH=64000 OLLAMA_KV_CACHE_TYPE=q8_0 ollama serve
 ```
 
-## 5. Restore from a zero-knowledge rclone crypt bucket
+## 5. Run offline Whisper ASR (voice-to-text)
+
+```bash
+cd tools/whisper.cpp && cmake -B build && cmake --build build --config Release -j
+./build/bin/whisper-cli -m ../../models/whisper-large-v3-turbo/ggml-large-v3-turbo-q5_0.bin -f audio.wav
+```
+
+## 6. Run offline RAG embeddings (nomic-embed-text-v1.5)
+
+```bash
+./tools/llama.cpp/build/bin/llama-server \
+  -m models/nomic-embed-text-v1.5/nomic-embed-text-v1.5.Q8_0.gguf \
+  --embeddings --port 8081
+```
+
+## 7. Restore from a zero-knowledge rclone crypt bucket
 
 ```bash
 rclone copy vault-crypt:model-bunker /Volumes/AI-VAULT --progress
