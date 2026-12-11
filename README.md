@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.png" alt="Model Bunker: Sovereign Open-Weight AI Archive" width="100%" />
+  <img src="assets/bunker-hero.jpg" alt="Model Bunker: Sovereign Open-Weight AI Archive" width="100%" />
 </p>
 
 <p align="center">
@@ -38,6 +38,10 @@ Model Bunker gives you everything needed to lock in a self-contained, cryptograp
 ---
 
 ## Quick Start (60 Seconds)
+
+<p align="center">
+  <img src="assets/bunker-seal.gif" alt="Model Bunker animated steel vault lock and 3-tier archive summary" width="100%" />
+</p>
 
 ### Option A: Let your coding agent build your bunker
 
@@ -158,7 +162,7 @@ Want to pick individual models instead of a whole tier?
 ## The Cloud Privacy Trap: Does Google Know What Is in Your Bucket?
 
 <p align="center">
-  <img src="assets/encryption-flow.png" alt="Default GCS / S3 vs Model Bunker + rclone crypt zero-knowledge encryption" width="100%" />
+  <img src="assets/cloud-blindness.gif" alt="Default GCS / S3 exposed glass crate transforming into a zero-knowledge sealed cipher monolith with rclone crypt" width="100%" />
 </p>
 
 People hear "Google Cloud Storage encrypts all data at rest with AES-256" and assume Google cannot see what is inside. **That is false.**
