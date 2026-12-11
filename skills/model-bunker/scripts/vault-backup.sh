@@ -15,6 +15,7 @@ QUANT_OVERRIDE=""
 DEST="local"
 TARGET=""
 STAGE_DIR="${VAULT_STAGE_DIR:-$HOME/model-bunker-stage}"
+WITH_BINARIES=0
 DRY_RUN=0
 
 usage() {
@@ -24,14 +25,15 @@ Usage:
   vault-backup.sh --models <id1,id2,...> --dest <local|nas|rclone> --target <dest>
 
 Options:
-  --tier      Preset hardware cluster from manifest.json (default: laptop)
-  --models    Comma-separated model IDs from manifest.json (overrides --tier)
-  --quant     Override Hugging Face include glob for GGUF repos (e.g. "*Q8_0*" or "*IQ3_S*")
-  --dest      local | nas | rclone
-  --target    Destination path, user@nas:/path, or rclone crypt remote (e.g. vault-crypt:model-bunker)
-  --stage     Local staging folder (default: ~/model-bunker-stage)
-  --dry-run   Print planned downloads, disk footprint, and sync command without downloading
-  --list      Print all available tiers and model IDs from manifest.json
+  --tier           Preset hardware cluster from manifest.json (default: laptop)
+  --models         Comma-separated model IDs from manifest.json (overrides --tier)
+  --quant          Override Hugging Face include glob for GGUF repos (e.g. "*Q8_0*" or "*IQ3_S*")
+  --with-binaries  Also download latest pre-built Ollama & llama.cpp release binaries for current OS
+  --dest           local | nas | rclone
+  --target         Destination path, user@nas:/path, or rclone crypt remote (e.g. vault-crypt:model-bunker)
+  --stage          Local staging folder (default: ~/model-bunker-stage)
+  --dry-run        Print planned downloads, disk footprint, and sync command without downloading
+  --list           Print all available tiers and model IDs from manifest.json
 EOF
   exit 1
 }
@@ -61,6 +63,7 @@ while [[ $# -gt 0 ]]; do
     --dest) DEST="$2"; shift 2 ;;
     --target) TARGET="$2"; shift 2 ;;
     --stage) STAGE_DIR="$2"; shift 2 ;;
+    --with-binaries) WITH_BINARIES=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
     --list) list_manifest ;;
     -h|--help) usage ;;
@@ -194,6 +197,41 @@ for x in items:
         if x.get("companion_repo"):
             pull_hf(f"{x['id']}-companion", x["companion_repo"], x.get("companion_include", ""))
 PY
+
+if [[ "$WITH_BINARIES" -eq 1 ]]; then
+  echo "==> Downloading latest pre-built Ollama & llama.cpp release binaries for $(uname -s)/$(uname -m)"
+  mkdir -p "$STAGE_DIR/tools/binaries"
+  python3 - "$STAGE_DIR/tools/binaries" <<'PY'
+import json, os, platform, sys, urllib.request
+
+out_dir = sys.argv[1]
+sys_os = platform.system().lower()
+arch = platform.machine().lower()
+
+def fetch_latest_asset(repo, match_fn):
+    url = f"https://api.github.com/repos/{repo}/releases/latest"
+    req = urllib.request.Request(url, headers={"User-Agent": "model-bunker/1.0"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        rel = json.loads(r.read().decode())
+    for a in rel.get("assets", []):
+        name = a["name"]
+        if match_fn(name.lower()):
+            dst = os.path.join(out_dir, name)
+            if not os.path.exists(dst):
+                print(f"    -> {repo}: {name}")
+                urllib.request.urlretrieve(a["browser_download_url"], dst)
+            return name
+    print(f"    -> {repo}: no matching prebuilt asset for {sys_os}/{arch}")
+    return None
+
+if sys_os == "darwin":
+    fetch_latest_asset("ollama/ollama", lambda n: n.endswith(".dmg") or "darwin" in n)
+    fetch_latest_asset("ggml-org/llama.cpp", lambda n: "macos-arm64" in n and (n.endswith(".zip") or n.endswith(".tar.gz")))
+elif sys_os == "linux":
+    fetch_latest_asset("ollama/ollama", lambda n: "linux-amd64" in n and n.endswith(".tgz"))
+    fetch_latest_asset("ggml-org/llama.cpp", lambda n: "ubuntu-x64" in n and (n.endswith(".zip") or n.endswith(".tar.gz")))
+PY
+fi
 
 echo "==> Generating SHA256SUMS manifest"
 (

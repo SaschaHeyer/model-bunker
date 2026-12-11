@@ -56,9 +56,9 @@
       "origin": "CN",
       "license": "Apache 2.0",
       "repo": "SC117/Qwen4-35B-A3B-abliterated-UD-GGUF",
-      "include": "*Q4_K_XL*",
-      "companion_repo": "Qwen/Qwen4-35B-A3B",
-      "companion_include": "*mmproj*",
+      "include": "UD-Q4_K_XL/*",
+      "companion_repo": "unsloth/Qwen4-35B-A3B-GGUF",
+      "companion_include": "mmproj-BF16.gguf",
       "alt_repo": "OBLITERATUS/Qwen4-35B-A3B-OBLITERATED",
       "use_case": "Primary laptop coding, agent, and reasoning powerhouse with native 1M context and vision."
     },
@@ -72,8 +72,8 @@
       "ram_need": "24 GB",
       "origin": "US",
       "license": "Gemma",
-      "repo": "prutser/gemma-4-26B-A4B-it-ara-abliterated",
-      "include": "*Q4_K_M*",
+      "repo": "mradermacher/Huihui-gemma-4-26B-A4B-it-abliterated-GGUF",
+      "include": "*Q4_K_M.gguf",
       "use_case": "Fast 4B-active MoE alternative with strong multimodal vision."
     },
     {
@@ -86,8 +86,8 @@
       "ram_need": "16 GB",
       "origin": "US",
       "license": "Gemma",
-      "repo": "huihui-ai/Huihui-gemma-4-12B-it-abliterated",
-      "include": "*Q4_K_M*",
+      "repo": "mradermacher/Huihui-gemma-4-12B-it-abliterated-GGUF",
+      "include": "*Q4_K_M.gguf",
       "use_case": "Compact dense multimodal model that runs fast on any 16 GB laptop."
     },
     {
@@ -128,8 +128,8 @@
       "ram_need": "16 GB",
       "origin": "US",
       "license": "Apache 2.0",
-      "repo": "openai/gpt-oss-20b",
-      "include": "*MXFP4*",
+      "repo": "ggml-org/gpt-oss-20b-GGUF",
+      "include": "gpt-oss-20b-MXFP4.gguf",
       "use_case": "Compact 16 GB U.S.-origin reasoning workhorse."
     },
     {
@@ -168,7 +168,7 @@
       "origin": "CN",
       "license": "Apache 2.0",
       "repo": "unsloth/Qwen4-35B-A3B-GGUF",
-      "include": "*Q4_K_XL*",
+      "include": "UD-Q4_K_XL/*",
       "use_case": "Unmodified base weights for strict JSON tool-calling and local fine-tuning."
     },
     {
@@ -181,8 +181,8 @@
       "ram_need": "32-48 GB",
       "origin": "US",
       "license": "Gemma",
-      "repo": "Madras1/Gemma-4-31B-Abliterated-Uncensored",
-      "include": "*Q4_K_M*",
+      "repo": "mradermacher/Huihui-gemma-4-31B-it-abliterated-v2-GGUF",
+      "include": "*Q4_K_M.gguf",
       "use_case": "Dense flagship multimodal reasoning and OCR without refusal tax."
     },
     {
@@ -223,8 +223,8 @@
       "ram_need": "24-32 GB",
       "origin": "EU",
       "license": "Apache 2.0",
-      "repo": "mistralai/Devstral-Small-2-24B-Instruct",
-      "include": "*Q4_K_M*",
+      "repo": "unsloth/Devstral-Small-2-24B-Instruct-2512-GGUF",
+      "include": "*Q4_K_M.gguf",
       "use_case": "European coding-agent specialist tuned for multi-file diffs and tool loops."
     },
     {

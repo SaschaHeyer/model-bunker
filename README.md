@@ -151,11 +151,25 @@ Includes everything in Tier 1 plus:
 
 </details>
 
-Want to pick individual models instead of a whole tier?
+Want to pick individual models instead of a whole tier, or also archive pre-built Ollama and `llama.cpp` release binaries for zero-compiler air-gapped installs?
 
 ```bash
-./scripts/vault-backup.sh --models "qwen4-35b-ablit,gemma4-31b-ablit,offline-glue" --dest local --target /Volumes/AI-VAULT
+./scripts/vault-backup.sh --models "qwen4-35b-ablit,gemma4-31b-ablit,offline-glue" --with-binaries --dest local --target /Volumes/AI-VAULT
 ```
+
+---
+
+## Hardware Guide: Mac mini vs. Mac Studio
+
+For local open-weight LLMs, **memory bandwidth (GB/s)** sets token generation speed and **unified RAM (GB)** caps the largest model you can run:
+
+| Machine | Chip | Max RAM | Bandwidth | What It Runs From Model Bunker |
+| --- | --- | --- | --- | --- |
+| **Mac mini** | M5 Pro | 64 GB | 307 GB/s | Tier 1 + most of Tier 2 (`Qwen4-35B` Q4/Q6, `Gemma-4-31B` Q4). Good 24/7 headless server; skip if you already own a 48 GB M4 Pro laptop. |
+| **Mac Studio** | **M5 Max** | **128 GB** | **~614 GB/s** | **Best value sweet spot:** ~2x faster tok/s than Mac mini; runs Tier 1 &amp; 2 at `Q8_0` with 64k-128k coding contexts simultaneously. |
+| **Mac Studio** | **M5 Ultra** | **256-512 GB** | **1,200 GB/s** | **Crosses into Tier 3:** runs `GLM-5.3-Flash` (320B), `DeepSeek-V4.1-Flash` (748B 4-bit), and `GLM-5.3` (753B 4-bit) silently on a desk. |
+
+**Rule of thumb:** spend your budget on unified RAM and chip bandwidth, not Apple's internal SSD upgrades. Keep internal storage at 1-2 TB and park your archive on an external **Thunderbolt 4/5 NVMe SSD**. Interactive bandwidth &amp; model-fit comparator: [saschaheyer.com/log/vault-offline-open-weight-models](https://saschaheyer.com/log/vault-offline-open-weight-models).
 
 ---
 
