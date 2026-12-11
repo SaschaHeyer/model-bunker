@@ -100,8 +100,8 @@ Every tier mixes **abliterated weights** (zero refusal tax for private research 
 | Tier | CLI Flag | Target Hardware | Est. Size | GCS Archive Cost* | Best For |
 | --- | --- | --- | --- | --- | --- |
 | **Tier 1: Laptop & Single GPU** | `--tier laptop` | 16-32 GB RAM / 24 GB GPU | **~94 GB** | **~$0.11 / mo** | Daily local coding, vision, audio, and agent loops |
-| **Tier 2: Mac Studio & Workstation** | `--tier workstation` | 48-128 GB unified RAM | **~197 GB** | **~$0.24 / mo** | Adds stock base weights, dense 27B/31B flagships, EU coding specialist |
-| **Tier 3: 8-GPU Home Rig / Cold Archive** | `--tier cluster` | 256 GB-2 TB+ / 8x GPU rig | **~2.86 TB** | **~$3.44 / mo** | Frontier 320B to 2.8T MoE weights for local multi-GPU rigs or cold insurance |
+| **Tier 2: Mac Studio & Workstation** | `--tier workstation` | 48-128 GB unified RAM | **~200 GB** | **~$0.24 / mo** | Adds stock base weights, dense 27B/31B flagships, EU coding specialist, and `offline-pro-tools` |
+| **Tier 3: 8-GPU Home Rig / Cold Archive** | `--tier cluster` | 256 GB-2 TB+ / 8x GPU rig | **~2.87 TB** | **~$3.44 / mo** | Frontier 320B to 2.8T MoE weights + `vLLM`/`SGLang`/`exo` pro survival stack |
 
 *\*Estimated at-rest storage in Google Cloud Storage `ARCHIVE` class (`~$0.0012 / GB-mo`). Pair cold cloud storage with a local SSD or NAS for daily use so you never pay retrieval/egress fees.*
 
@@ -240,14 +240,17 @@ Output shows your local decrypted view (`Qwen4-35B-A3B-OBLITERATED.gguf`) right 
 
 Backups are useless if you archive `.gguf` weights without the software required to load and run them offline. Passing `offline-glue` (included in Tier 1 & Tier 2) plus `--with-binaries` archives the entire runnable stack alongside your models:
 
-| Layer | Included Automatically | Why You Need It Air-Gapped |
-| --- | --- | --- |
-| **GGUF Inference** | `ggml-org/llama.cpp` (+ pre-built release binary via `--with-binaries`) | Universal CPU/Metal/CUDA runner for every `.gguf` file |
-| **Model Server** | `ollama/ollama` (+ `.dmg`/`.tgz` installer via `--with-binaries`) | Drop-in local OpenAI-compatible API server |
-| **Apple Silicon MLX** | `ml-explore/mlx-lm` | Native high-bandwidth runner for Mac mini & Mac Studio |
-| **Coding Agent Harness** | `earendil-works/pi` | A raw model only chats; a harness gives it tools, bash, and file edits |
-| **Vision, Voice & RAG** | `mmproj-BF16.gguf`, `whisper.cpp` + `large-v3-turbo-q5_0`, `nomic-embed-text-v1.5` | Keeps multimodal vision, local speech-to-text, and vector search working offline |
-| **Self-Contained Docs** | `OFFLINE-RUNBOOK.md`, `SHA256SUMS`, `manifest.json` | Exact build, verify, serve, and decrypt commands sitting at the drive root |
+| Layer | Included Automatically | Bundle / Flag | Why You Need It Air-Gapped |
+| --- | --- | --- | --- |
+| **GGUF Inference** | `ggml-org/llama.cpp` (+ pre-built release binary) | `offline-glue` + `--with-binaries` | Universal CPU/Metal/CUDA runner for every `.gguf` file |
+| **Model Server** | `ollama/ollama` (+ `.dmg` / `.tar.zst` installer) | `offline-glue` + `--with-binaries` | Drop-in local OpenAI-compatible API server |
+| **Apple Silicon MLX** | `ml-explore/mlx-lm` + `Blaizzy/mlx-vlm` | `offline-glue` + `offline-pro-tools` | Native high-bandwidth text &amp; vision inference on Mac mini / Mac Studio |
+| **Coding Agent Harness** | `earendil-works/pi` | `offline-glue` | A raw model only chats; a harness gives it tools, bash, and file edits |
+| **Vision, Voice &amp; RAG** | `mmproj-BF16.gguf`, `whisper.cpp` + `large-v3-turbo-q5_0`, `nomic-embed-text-v1.5`, `Kokoro-82M` TTS | `offline-glue` + `offline-pro-tools` | Complete offline vision, speech-to-text, text-to-speech, and vector search |
+| **8-GPU &amp; Cluster Serving** | `vllm-project/vllm`, `sgl-project/sglang`, `exo-explore/exo` | `offline-pro-tools` | Runs Tier 3 FP8/MXFP4 safetensors on 8-GPU rigs or Thunderbolt 5 Mac Studio clusters |
+| **Offline Fine-Tune &amp; Abliteration** | `unslothai/unsloth`, `p-e-w/heretic` | `offline-pro-tools` | Lets you LoRA fine-tune or abliterate archived stock base weights offline |
+| **Local Browser UI** | `open-webui/open-webui` | `offline-pro-tools` | Full offline ChatGPT-style browser UI with RAG and voice |
+| **Crypto &amp; Recovery Binaries** | Pre-built `rclone` + `age` binaries + `OFFLINE-RUNBOOK.md` + `SHA256SUMS` | `--with-binaries` | Decrypt and verify your vault on a fresh machine with zero internet access |
 
 Every Model Bunker sync writes:
 

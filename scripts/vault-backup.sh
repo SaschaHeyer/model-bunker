@@ -28,7 +28,7 @@ Options:
   --tier           Preset hardware cluster from manifest.json (default: laptop)
   --models         Comma-separated model IDs from manifest.json (overrides --tier)
   --quant          Override Hugging Face include glob for GGUF repos (e.g. "*Q8_0*" or "*IQ3_S*")
-  --with-binaries  Also download latest pre-built Ollama & llama.cpp release binaries for current OS
+  --with-binaries  Also download latest pre-built Ollama, llama.cpp, rclone & age binaries for current OS
   --dest           local | nas | rclone
   --target         Destination path, user@nas:/path, or rclone crypt remote (e.g. vault-crypt:model-bunker)
   --stage          Local staging folder (default: ~/model-bunker-stage)
@@ -116,7 +116,7 @@ echo "    Est size:    ~${TOTAL_GB} GB (GCS Archive ~\$${GCS_COST}/mo at rest)"
 python3 - "$PLAN_JSON" <<'PY'
 import json, sys
 for x in json.loads(sys.argv[1]):
-    if x["repo"] == "bundle:offline-glue":
+    if x["repo"].startswith("bundle:"):
         tools = ", ".join(r["name"] for r in x.get("git_repos", []))
         models = ", ".join(b["id"] for b in x.get("hf_bundles", []))
         print(f"    - {x['id']:20s} ~{x['size_gb']:4d} GB  tools:[{tools}] + models:[{models}]")
@@ -178,13 +178,14 @@ def pull_hf(folder, repo, pattern):
     out_dir = os.path.join(stage, "models", folder)
     os.makedirs(out_dir, exist_ok=True)
     cmd = [hf_bin, "download", repo, "--local-dir", out_dir, "--include", "README.md", "--include", "LICENSE*"]
-    if pattern:
-        cmd.extend(["--include", pattern])
-    print(f"==> Downloading {folder}: {repo} ({pattern})")
+    patterns = pattern if isinstance(pattern, list) else ([pattern] if pattern else [])
+    for p in patterns:
+        cmd.extend(["--include", p])
+    print(f"==> Downloading {folder}: {repo} ({', '.join(patterns) or 'all'})")
     subprocess.run(cmd, check=True)
 
 for x in items:
-    if x["repo"] == "bundle:offline-glue":
+    if x["repo"].startswith("bundle:"):
         for repo_info in x.get("git_repos", []):
             tar_dst = os.path.join(stage, "tools", f"{repo_info['name']}.tar.gz")
             if not os.path.exists(tar_dst):
@@ -206,7 +207,7 @@ for x in items:
 PY
 
 if [[ "$WITH_BINARIES" -eq 1 ]]; then
-  echo "==> Downloading latest pre-built Ollama & llama.cpp release binaries for $(uname -s)/$(uname -m)"
+  echo "==> Downloading latest pre-built Ollama, llama.cpp, rclone & age binaries for $(uname -s)/$(uname -m)"
   mkdir -p "$STAGE_DIR/tools/binaries"
   python3 - "$STAGE_DIR/tools/binaries" <<'PY'
 import json, os, platform, sys, urllib.request
@@ -237,21 +238,27 @@ def fetch_latest_asset(repo, match_fn):
 if sys_os == "darwin":
     fetch_latest_asset("ollama/ollama", lambda n: n == "ollama.dmg" or n == "ollama-darwin.tgz")
     fetch_latest_asset("ggml-org/llama.cpp", lambda n: "bin-macos-arm64" in n and (n.endswith(".tar.gz") or n.endswith(".zip")))
+    fetch_latest_asset("rclone/rclone", lambda n: "osx-arm64.zip" in n)
+    fetch_latest_asset("FiloSottile/age", lambda n: "darwin-arm64.tar.gz" in n and not n.endswith(".proof"))
 elif sys_os == "linux":
     if arch in ("aarch64", "arm64"):
         fetch_latest_asset("ollama/ollama", lambda n: n in ("ollama-linux-arm64.tar.zst", "ollama-linux-arm64.tgz"))
         fetch_latest_asset("ggml-org/llama.cpp", lambda n: "bin-ubuntu-arm64" in n and (n.endswith(".tar.gz") or n.endswith(".zip")))
+        fetch_latest_asset("rclone/rclone", lambda n: "linux-arm64.zip" in n)
+        fetch_latest_asset("FiloSottile/age", lambda n: "linux-arm64.tar.gz" in n and not n.endswith(".proof"))
     else:
         fetch_latest_asset("ollama/ollama", lambda n: n in ("ollama-linux-amd64.tar.zst", "ollama-linux-amd64.tgz"))
         fetch_latest_asset("ggml-org/llama.cpp", lambda n: "bin-ubuntu-x64" in n and (n.endswith(".tar.gz") or n.endswith(".zip")))
+        fetch_latest_asset("rclone/rclone", lambda n: "linux-amd64.zip" in n)
+        fetch_latest_asset("FiloSottile/age", lambda n: "linux-amd64.tar.gz" in n and not n.endswith(".proof"))
 PY
 fi
 
 echo "==> Generating SHA256SUMS manifest"
 (
   cd "$STAGE_DIR"
-  if find models tools -type f \( -name "*.gguf" -o -name "*.safetensors" -o -name "*.bin" -o -name "*.tar.gz" -o -name "*.tar.zst" -o -name "*.dmg" -o -name "*.tgz" -o -name "*.zip" \) | grep -q .; then
-    find models tools -type f \( -name "*.gguf" -o -name "*.safetensors" -o -name "*.bin" -o -name "*.tar.gz" -o -name "*.tar.zst" -o -name "*.dmg" -o -name "*.tgz" -o -name "*.zip" \) -print0 \
+  if find models tools -type f \( -name "*.gguf" -o -name "*.safetensors" -o -name "*.bin" -o -name "*.pth" -o -name "*.tar.gz" -o -name "*.tar.zst" -o -name "*.dmg" -o -name "*.tgz" -o -name "*.zip" \) | grep -q .; then
+    find models tools -type f \( -name "*.gguf" -o -name "*.safetensors" -o -name "*.bin" -o -name "*.pth" -o -name "*.tar.gz" -o -name "*.tar.zst" -o -name "*.dmg" -o -name "*.tgz" -o -name "*.zip" \) -print0 \
       | sort -z \
       | xargs -0 "${SHA_CMD[@]}" > SHA256SUMS
   else

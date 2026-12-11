@@ -30,7 +30,8 @@
         "devstral2-stock",
         "inkling2-stock",
         "gpt-oss-20b",
-        "offline-glue"
+        "offline-glue",
+        "offline-pro-tools"
       ]
     },
     "cluster": {
@@ -40,7 +41,8 @@
         "glm-53-flash",
         "deepseek-v41-flash",
         "glm-53-flagship",
-        "kimi-k31-pro"
+        "kimi-k31-pro",
+        "offline-pro-tools"
       ]
     }
   },
@@ -226,6 +228,32 @@
       "repo": "unsloth/Devstral-Small-2-24B-Instruct-2512-GGUF",
       "include": "*Q4_K_M.gguf",
       "use_case": "European coding-agent specialist tuned for multi-file diffs and tool loops."
+    },
+    {
+      "id": "offline-pro-tools",
+      "name": "Offline Pro Survival Pack (vLLM + SGLang + mlx-vlm + exo + unsloth + heretic + Open WebUI + Kokoro TTS)",
+      "tier": "workstation",
+      "kind": "glue",
+      "params": "Cluster + Fine-Tune + UI + TTS",
+      "size_gb": 3,
+      "ram_need": "Any",
+      "origin": "OSS",
+      "license": "MIT / Apache",
+      "repo": "bundle:offline-pro-tools",
+      "include": "",
+      "git_repos": [
+        { "name": "vllm", "url": "https://github.com/vllm-project/vllm.git" },
+        { "name": "sglang", "url": "https://github.com/sgl-project/sglang.git" },
+        { "name": "mlx-vlm", "url": "https://github.com/Blaizzy/mlx-vlm.git" },
+        { "name": "exo", "url": "https://github.com/exo-explore/exo.git" },
+        { "name": "unsloth", "url": "https://github.com/unslothai/unsloth.git" },
+        { "name": "heretic", "url": "https://github.com/p-e-w/heretic.git" },
+        { "name": "open-webui", "url": "https://github.com/open-webui/open-webui.git" }
+      ],
+      "hf_bundles": [
+        { "id": "kokoro-82m-tts", "repo": "hexgrad/Kokoro-82M", "include": ["kokoro-v1_0.pth", "config.json", "voices/*"] }
+      ],
+      "use_case": "Complete survival stack: 8-GPU Tier 3 serving (vLLM/SGLang), Mac Studio vision & TB5 clustering (mlx-vlm/exo), offline fine-tuning & abliteration (unsloth/heretic), local ChatGPT UI (Open WebUI), and offline Kokoro-82M TTS."
     },
     {
       "id": "glm-53-flash",

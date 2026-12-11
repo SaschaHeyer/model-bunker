@@ -27,8 +27,8 @@ Before recommending or downloading anything, run the bundled hardware & tooling 
 Match the user to one of the three hardware tiers in `scripts/manifest.json`:
 
 1. **`laptop` (~94 GB, 16-32 GB RAM):** `Qwen4-35B-A3B` abliterated (+ `mmproj-BF16`), `Gemma-4-26B-A4B`, `Gemma-4-12B`, `Gemma-4-E4B` (audio + vision), `Inkling-2-Mini`, `gpt-oss-20B`, plus the full `offline-glue` bundle (`llama.cpp`, `whisper.cpp`, `ollama`, `mlx-lm`, `pi`, Whisper `large-v3-turbo`, and `nomic-embed-text-v1.5`).
-2. **`workstation` (~197 GB, 48-128 GB RAM):** Everything in `laptop` plus stock `Qwen4-35B-A3B`, stock and abliterated `Gemma-4-31B`, `Qwen3.8-27B` abliterated, and `Devstral-Small-2-24B`.
-3. **`cluster` (~2.86 TB, 256 GB-2 TB+ / 8-GPU home rig or cold archive):** `GLM-5.3-Flash` (320B, ~328 GB FP8), `DeepSeek-V4.1-Flash` (748B total, ~380 GB 4-bit), `GLM-5.3` (753B, ~756 GB FP8), and `Kimi K3.1 Pro` (2.8T, ~1.4 TB MXFP4).
+2. **`workstation` (~200 GB, 48-128 GB RAM):** Everything in `laptop` plus stock `Qwen4-35B-A3B`, stock and abliterated `Gemma-4-31B`, `Qwen3.8-27B` abliterated, `Devstral-Small-2-24B`, and `offline-pro-tools` (`vllm`, `sglang`, `mlx-vlm`, `exo`, `unsloth`, `heretic`, `open-webui`, `Kokoro-82M` TTS).
+3. **`cluster` (~2.87 TB, 256 GB-2 TB+ / 8-GPU home rig or cold archive):** `GLM-5.3-Flash` (320B, ~328 GB FP8), `DeepSeek-V4.1-Flash` (748B total, ~380 GB 4-bit), `GLM-5.3` (753B, ~756 GB FP8), `Kimi K3.1 Pro` (2.8T, ~1.4 TB MXFP4), plus `offline-pro-tools`. Pass `--with-binaries` to also archive pre-built `Ollama`, `llama.cpp`, `rclone`, and `age` binaries.
    - **Always tell the user the Tier 3 caveat:** `"Fast"` variants are hosted API tiers, not separate weights. If download KYC arrives, commercial cloud GPU hosts may restrict serving these weights too. Only pull Tier 3 for an 8-GPU home rig, private colocation, or cold sovereign archive storage.
 
 ### 2. Preview the exact plan with `--list` and `--dry-run`
