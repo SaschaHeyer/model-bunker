@@ -11,12 +11,12 @@
 </p>
 
 <h3 align="center">
-  If open-weight hubs lock behind passport KYC tomorrow, do you actually own the models you rely on?
+  $0.11 a month is the cheapest insurance policy against a disruptive AI law change.
 </h3>
 
 <p align="center">
-  One curated manifest. One cross-platform backup &amp; restore toolkit. One installable agent skill.<br />
-  Archive the best open-weight AI models (plus their runtimes and offline runbook) to a <strong>USB NVMe SSD</strong>, a <strong>home NAS</strong>, or a <strong>zero-knowledge encrypted cloud bucket</strong> where Google, AWS, and Cloudflare see nothing but random noise.
+  If open-weight hubs lock behind passport KYC tomorrow, do you actually own the models and runtimes you rely on?<br />
+  Archive 16 live-verified December 2026 open-weight models <strong>plus the full offline toolchain</strong> (<code>llama.cpp</code>, <code>Ollama</code>, <code>mlx-lm</code>, <code>whisper.cpp</code>, <code>Pi</code>, vision projectors, Whisper ASR, and embeddings) to a <strong>USB NVMe SSD</strong>, a <strong>home NAS</strong>, or a <strong>zero-knowledge encrypted cloud bucket</strong> where Google, AWS, and Cloudflare see nothing but random noise.
 </p>
 
 ---
@@ -228,11 +228,20 @@ Output shows your local decrypted view (`Qwen4-35B-A3B-OBLITERATED.gguf`) right 
 
 ---
 
-## Restore & Air-Gapped Survival
+## Restore, Tooling & Air-Gapped Survival
 
-Backups are useless if you cannot restore and boot them years later with zero internet.
+Backups are useless if you archive `.gguf` weights without the software required to load and run them offline. Passing `offline-glue` (included in Tier 1 & Tier 2) plus `--with-binaries` archives the entire runnable stack alongside your models:
 
-Every Model Bunker sync automatically writes:
+| Layer | Included Automatically | Why You Need It Air-Gapped |
+| --- | --- | --- |
+| **GGUF Inference** | `ggml-org/llama.cpp` (+ pre-built release binary via `--with-binaries`) | Universal CPU/Metal/CUDA runner for every `.gguf` file |
+| **Model Server** | `ollama/ollama` (+ `.dmg`/`.tgz` installer via `--with-binaries`) | Drop-in local OpenAI-compatible API server |
+| **Apple Silicon MLX** | `ml-explore/mlx-lm` | Native high-bandwidth runner for Mac mini & Mac Studio |
+| **Coding Agent Harness** | `earendil-works/pi` | A raw model only chats; a harness gives it tools, bash, and file edits |
+| **Vision, Voice & RAG** | `mmproj-BF16.gguf`, `whisper.cpp` + `large-v3-turbo-q5_0`, `nomic-embed-text-v1.5` | Keeps multimodal vision, local speech-to-text, and vector search working offline |
+| **Self-Contained Docs** | `OFFLINE-RUNBOOK.md`, `SHA256SUMS`, `manifest.json` | Exact build, verify, serve, and decrypt commands sitting at the drive root |
+
+Every Model Bunker sync writes:
 
 ```text
 /Volumes/AI-VAULT/
