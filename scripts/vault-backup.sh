@@ -207,50 +207,44 @@ for x in items:
 PY
 
 if [[ "$WITH_BINARIES" -eq 1 ]]; then
-  echo "==> Downloading latest pre-built Ollama, llama.cpp, rclone & age binaries for $(uname -s)/$(uname -m)"
-  mkdir -p "$STAGE_DIR/tools/binaries"
+  echo "==> Downloading latest pre-built Ollama, llama.cpp, rclone & age binaries (macOS arm64 + Linux amd64)"
+  mkdir -p "$STAGE_DIR/tools/binaries/macos-arm64" "$STAGE_DIR/tools/binaries/linux-amd64"
   python3 - "$STAGE_DIR/tools/binaries" <<'PY'
-import json, os, platform, sys, urllib.request
+import json, os, sys, urllib.request
 
-out_dir = sys.argv[1]
-sys_os = platform.system().lower()
-arch = platform.machine().lower()
+base_dir = sys.argv[1]
 
-def fetch_latest_asset(repo, match_fn):
+def fetch_latest_asset(repo, sub_dir, match_fn):
     url = f"https://api.github.com/repos/{repo}/releases?per_page=10"
     req = urllib.request.Request(url, headers={"User-Agent": "model-bunker/1.0"})
     with urllib.request.urlopen(req, timeout=20) as r:
         releases = json.loads(r.read().decode())
+    out_dir = os.path.join(base_dir, sub_dir)
     for rel in releases:
         for a in rel.get("assets", []):
             name = a["name"]
             if match_fn(name.lower()):
                 dst = os.path.join(out_dir, name)
                 if not os.path.exists(dst):
-                    print(f"    -> {repo} ({rel.get('tag_name')}): {name}")
+                    print(f"    -> [{sub_dir}] {repo} ({rel.get('tag_name')}): {name}")
                     urllib.request.urlretrieve(a["browser_download_url"], dst)
                 else:
-                    print(f"    -> {repo}: already staged ({name})")
+                    print(f"    -> [{sub_dir}] {repo}: already staged ({name})")
                 return name
-    print(f"    -> {repo}: no matching prebuilt asset for {sys_os}/{arch}")
+    print(f"    -> [{sub_dir}] {repo}: no matching prebuilt asset")
     return None
 
-if sys_os == "darwin":
-    fetch_latest_asset("ollama/ollama", lambda n: n == "ollama.dmg" or n == "ollama-darwin.tgz")
-    fetch_latest_asset("ggml-org/llama.cpp", lambda n: "bin-macos-arm64" in n and (n.endswith(".tar.gz") or n.endswith(".zip")))
-    fetch_latest_asset("rclone/rclone", lambda n: "osx-arm64.zip" in n)
-    fetch_latest_asset("FiloSottile/age", lambda n: "darwin-arm64.tar.gz" in n and not n.endswith(".proof"))
-elif sys_os == "linux":
-    if arch in ("aarch64", "arm64"):
-        fetch_latest_asset("ollama/ollama", lambda n: n in ("ollama-linux-arm64.tar.zst", "ollama-linux-arm64.tgz"))
-        fetch_latest_asset("ggml-org/llama.cpp", lambda n: "bin-ubuntu-arm64" in n and (n.endswith(".tar.gz") or n.endswith(".zip")))
-        fetch_latest_asset("rclone/rclone", lambda n: "linux-arm64.zip" in n)
-        fetch_latest_asset("FiloSottile/age", lambda n: "linux-arm64.tar.gz" in n and not n.endswith(".proof"))
-    else:
-        fetch_latest_asset("ollama/ollama", lambda n: n in ("ollama-linux-amd64.tar.zst", "ollama-linux-amd64.tgz"))
-        fetch_latest_asset("ggml-org/llama.cpp", lambda n: "bin-ubuntu-x64" in n and (n.endswith(".tar.gz") or n.endswith(".zip")))
-        fetch_latest_asset("rclone/rclone", lambda n: "linux-amd64.zip" in n)
-        fetch_latest_asset("FiloSottile/age", lambda n: "linux-amd64.tar.gz" in n and not n.endswith(".proof"))
+# macOS Apple Silicon (arm64)
+fetch_latest_asset("ollama/ollama", "macos-arm64", lambda n: n == "ollama.dmg" or n == "ollama-darwin.tgz")
+fetch_latest_asset("ggml-org/llama.cpp", "macos-arm64", lambda n: "bin-macos-arm64" in n and (n.endswith(".tar.gz") or n.endswith(".zip")))
+fetch_latest_asset("rclone/rclone", "macos-arm64", lambda n: "osx-arm64.zip" in n)
+fetch_latest_asset("FiloSottile/age", "macos-arm64", lambda n: "darwin-arm64.tar.gz" in n and not n.endswith(".proof"))
+
+# Linux x86_64 (amd64)
+fetch_latest_asset("ollama/ollama", "linux-amd64", lambda n: n in ("ollama-linux-amd64.tar.zst", "ollama-linux-amd64.tgz"))
+fetch_latest_asset("ggml-org/llama.cpp", "linux-amd64", lambda n: "bin-ubuntu-x64" in n and (n.endswith(".tar.gz") or n.endswith(".zip")))
+fetch_latest_asset("rclone/rclone", "linux-amd64", lambda n: "linux-amd64.zip" in n)
+fetch_latest_asset("FiloSottile/age", "linux-amd64", lambda n: "linux-amd64.tar.gz" in n and not n.endswith(".proof"))
 PY
 fi
 
