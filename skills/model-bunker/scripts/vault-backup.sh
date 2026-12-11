@@ -209,27 +209,34 @@ sys_os = platform.system().lower()
 arch = platform.machine().lower()
 
 def fetch_latest_asset(repo, match_fn):
-    url = f"https://api.github.com/repos/{repo}/releases/latest"
+    url = f"https://api.github.com/repos/{repo}/releases?per_page=10"
     req = urllib.request.Request(url, headers={"User-Agent": "model-bunker/1.0"})
     with urllib.request.urlopen(req, timeout=20) as r:
-        rel = json.loads(r.read().decode())
-    for a in rel.get("assets", []):
-        name = a["name"]
-        if match_fn(name.lower()):
-            dst = os.path.join(out_dir, name)
-            if not os.path.exists(dst):
-                print(f"    -> {repo}: {name}")
-                urllib.request.urlretrieve(a["browser_download_url"], dst)
-            return name
+        releases = json.loads(r.read().decode())
+    for rel in releases:
+        for a in rel.get("assets", []):
+            name = a["name"]
+            if match_fn(name.lower()):
+                dst = os.path.join(out_dir, name)
+                if not os.path.exists(dst):
+                    print(f"    -> {repo} ({rel.get('tag_name')}): {name}")
+                    urllib.request.urlretrieve(a["browser_download_url"], dst)
+                else:
+                    print(f"    -> {repo}: already staged ({name})")
+                return name
     print(f"    -> {repo}: no matching prebuilt asset for {sys_os}/{arch}")
     return None
 
 if sys_os == "darwin":
-    fetch_latest_asset("ollama/ollama", lambda n: n.endswith(".dmg") or "darwin" in n)
-    fetch_latest_asset("ggml-org/llama.cpp", lambda n: "macos-arm64" in n and (n.endswith(".zip") or n.endswith(".tar.gz")))
+    fetch_latest_asset("ollama/ollama", lambda n: n == "ollama.dmg" or n == "ollama-darwin.tgz")
+    fetch_latest_asset("ggml-org/llama.cpp", lambda n: "bin-macos-arm64" in n and (n.endswith(".tar.gz") or n.endswith(".zip")))
 elif sys_os == "linux":
-    fetch_latest_asset("ollama/ollama", lambda n: "linux-amd64" in n and n.endswith(".tgz"))
-    fetch_latest_asset("ggml-org/llama.cpp", lambda n: "ubuntu-x64" in n and (n.endswith(".zip") or n.endswith(".tar.gz")))
+    if arch in ("aarch64", "arm64"):
+        fetch_latest_asset("ollama/ollama", lambda n: n in ("ollama-linux-arm64.tar.zst", "ollama-linux-arm64.tgz"))
+        fetch_latest_asset("ggml-org/llama.cpp", lambda n: "bin-ubuntu-arm64" in n and (n.endswith(".tar.gz") or n.endswith(".zip")))
+    else:
+        fetch_latest_asset("ollama/ollama", lambda n: n in ("ollama-linux-amd64.tar.zst", "ollama-linux-amd64.tgz"))
+        fetch_latest_asset("ggml-org/llama.cpp", lambda n: "bin-ubuntu-x64" in n and (n.endswith(".tar.gz") or n.endswith(".zip")))
 PY
 fi
 
@@ -329,8 +336,6 @@ case "$DEST" in
     rclone copy "$STAGE_DIR/" "$TARGET" \
       --transfers=4 \
       --checkers=8 \
-      --gcs-chunk-size=64M \
-      --s3-chunk-size=64M \
       --progress
     ;;
   *)

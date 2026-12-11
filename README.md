@@ -203,7 +203,15 @@ gcloud storage buckets create gs://your-private-ai-vault \
   --uniform-bucket-level-access
 ```
 
-2. Create the raw remote (`gcs-raw`, `r2-raw`, `b2-raw`, or `s3-raw`) in `rclone config`.
+2. Create the raw remote (`gcs-raw`, `r2-raw`, `b2-raw`, or `s3-raw`) in `rclone config`. On a headless GCP VM or machine using `gcloud auth application-default login`, you can skip browser OAuth with:
+
+```bash
+rclone config create gcs-raw "google cloud storage" \
+  project_number=<YOUR_PROJECT_NUMBER> \
+  bucket_policy_only=true \
+  env_auth=true \
+  --non-interactive
+```
 3. Wrap it with local 256-bit zero-knowledge encryption:
 
 ```bash
