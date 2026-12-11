@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/bunker-hero.jpg" alt="Model Bunker: Sovereign Open-Weight AI Archive" width="100%" />
+  <img src="assets/bunker-hero.png" alt="Model Bunker: Sovereign Open-Weight AI Archive" width="100%" />
 </p>
 
 <p align="center">
