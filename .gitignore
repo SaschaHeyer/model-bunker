@@ -1,0 +1,8 @@
+.DS_Store
+model-bunker-stage/
+ai-vault-stage/
+rclone.conf
+*.gguf
+*.safetensors
+*.bin
+SHA256SUMS
